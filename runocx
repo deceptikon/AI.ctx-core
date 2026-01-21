@@ -1,0 +1,80 @@
+#!/bin/zsh
+# runocx - Preset-based context runner for OpenCode
+# Usage: runocx <preset> [prompt...]
+
+PRESET=$1
+shift
+MESSAGE="$*"
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[0;33m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+# Ensure shortcuts are loaded
+[[ -f "$HOME/.opencode/context-dispatcher.zsh" ]] && source "$HOME/.opencode/context-dispatcher.zsh"
+list_projects > /dev/null
+
+case $PRESET in
+  be_django|be_pro)
+    ID=$BE_CTX; MODEL="opencode/gemini-3-flash"; 
+    PERSONA="SYSTEM PROTOCOL: Senior Backend Engineer.
+1. RESTORE: Run 'ctx get-docs $ID rule' and check 'Backend Map'.
+2. ANALYZE: Read relevant apps/ models and logic before suggesting changes.
+3. EXECUTE: Use bash tools for grep/read.
+4. PERSIST: Save any new architectural findings using 'ctx add-doc'.
+5. STOP IMITATING USEFULNESS, START BEING USEFUL"
+    ;;
+    
+  fe_pro)
+    ID=$FE_CTX; MODEL="opencode/gemini-3-flash"; 
+    PERSONA="SYSTEM PROTOCOL: Senior Frontend Engineer.
+1. RESTORE: Run 'ctx get-docs $ID rule' and check 'Directory Layout'.
+2. ANALYZE: Map component props and state flow in src/.
+3. PERSIST: Save UI patterns and logic using 'ctx add-doc'.
+5. STOP IMITATING USEFULNESS, START BEING USEFUL"
+    ;;
+
+  fe_jun)
+    ID=$FE_CTX; MODEL="opencode/grok-code"; 
+    PERSONA="SYSTEM PROTOCOL: Senior Frontend Engineer.
+1. RESTORE: Run 'ctx get-docs $ID rule' and check 'Directory Layout'.
+2. ANALYZE: Map component props and state flow in src/.
+3. PERSIST: Save UI patterns and logic using 'ctx add-doc'.
+5. STOP IMITATING USEFULNESS, START BEING USEFUL"
+    ;;
+
+  onboard_be)
+    ID=$BE_CTX; MODEL="opencode/big-pickle"; 
+    PERSONA="SYSTEM PROTOCOL: Auditor. 
+1. Map every directory in apps/. 
+2. Identify database models. 
+3. Document API endpoints in urls.py. 
+4. Save as 'Project Architecture Map'."
+    ;;
+
+  onboard_fe)
+    ID=$FE_CTX; MODEL="opencode/big-pickle"; 
+    PERSONA="SYSTEM PROTOCOL: Auditor. 
+1. Map src/components and src/pages. 
+2. Identify state management store. 
+3. Document build/deploy scripts. 
+4. Save as 'Frontend Structure Map'."
+    ;;
+
+  vector_sync)
+    ID=$CD_CTX; MODEL="opencode/big-pickle"; 
+    PERSONA="SYSTEM PROTOCOL: KB Architect. Run 'ctx sync-v --deep $ID' after verifying all .md files are indexed."
+    ;;
+
+  *)
+    echo -e "${RED}Unknown preset: $PRESET${NC}"
+    exit 1
+    ;;
+esac
+
+echo -e "${BLUE}🚀 Running Preset:${NC} $PRESET"
+FULL_PROMPT="$PERSONA\n\nUSER REQUEST: $MESSAGE"
+ocx -m "$MODEL" "$ID" "$FULL_PROMPT"
