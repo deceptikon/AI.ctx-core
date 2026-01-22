@@ -37,6 +37,10 @@ cp "$REPO_DIR/vox" "$OPENCODE_HOME/bin/vox"
 chmod +x "$OPENCODE_HOME/bin/vox"
 echo "  ✓ vox (Next-gen command)"
 
+cp "$REPO_DIR/vox-brain" "$OPENCODE_HOME/bin/vox-brain"
+chmod +x "$OPENCODE_HOME/bin/vox-brain"
+echo "  ✓ vox-brain (MCP Server launcher)"
+
 cp "$REPO_DIR/ocx" "$OPENCODE_HOME/bin/ocx"
 chmod +x "$OPENCODE_HOME/bin/ocx"
 echo "  ✓ ocx (main command)"
@@ -67,6 +71,9 @@ echo "  ✓ ctx → ~/.local/bin/ctx"
 
 ln -sf "$OPENCODE_HOME/bin/vox" "$HOME/.local/bin/vox"
 echo "  ✓ vox → ~/.local/bin/vox"
+
+ln -sf "$OPENCODE_HOME/bin/vox-brain" "$HOME/.local/bin/vox-brain"
+echo "  ✓ vox-brain → ~/.local/bin/vox-brain"
 
 ln -sf "$OPENCODE_HOME/bin/vox" "$HOME/.local/bin/dex"
 echo "  ✓ dex → ~/.local/bin/dex"

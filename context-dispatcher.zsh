@@ -1164,14 +1164,13 @@ context() {
     # Server address
     MCP_SERVER_URL="http://localhost:8088"
 
-    # Function to check if the server is running
-    check_server_status() {
-        if ! curl -s -f "$MCP_SERVER_URL/status" > /dev/null; then
-            echo "Error: The rag-brain server is not running."
-            echo "Please start it with 'uv run server' in the rag-brain directory."
-            return 1
+    # Function to check if the brain is available
+    check_brain_status() {
+        if command -v vox-brain &> /dev/null; then
+            return 0
         fi
-        return 0
+        echo "Error: vox-brain command not found. Run ./install.sh in ctx-core."
+        return 1
     }
 
     local cmd="$1"
@@ -1193,14 +1192,14 @@ context() {
         update)
             local id=$(resolve_id "$2")
             update_context "$id"
-            if check_server_status &>/dev/null; then
+            if check_brain_status &>/dev/null; then
                 context sync-v "$id" &
             fi
             ;;
         reindex)
             local id=$(resolve_id "$2")
             reindex_context "$id" "$3"
-            if check_server_status &>/dev/null; then
+            if check_brain_status &>/dev/null; then
                 context sync-v "$id" &
             fi
             ;;
@@ -1268,31 +1267,29 @@ context() {
             cleanup_old_context "$2"
             ;;
         sync-v)
-            if ! check_server_status; then return 1; fi
+            if ! check_brain_status; then return 1; fi
             local id=$(resolve_id "$2")
             if [[ -z "$id" ]]; then
-                echo "Usage: ctx sync-v <project_id>"
+                echo "Usage: vox sync-v <project_id>"
                 return 1
             fi
             local project_path=$($JQ_CMD -r ".path" "$(get_project_config "$id")")
-            echo "Requesting indexing for '$project_path'..."
-            local payload=$($JQ_CMD -n --arg path "$project_path" '{project_path: $path}')
-            curl -s -X POST -H "Content-Type: application/json" -d "$payload" "$MCP_SERVER_URL/index"
-            echo "\nIndexing started in the background."
+            echo "🧠 VOX Brain: Requesting indexing for '$project_path'..."
+            # Use MCP tool via vox-brain
+            vox-brain index_project "$project_path"
             ;;
         search-v|semantic-search)
-            if ! check_server_status; then return 1; fi
+            if ! check_brain_status; then return 1; fi
             local id=$(resolve_id "$2")
             local query="${@:3}"
             if [[ -z "$id" || -z "$query" ]]; then
-                echo "Usage: ctx search-v <project_id> <query>"
+                echo "Usage: vox search-v <project_id> <query>"
                 return 1
             fi
             local project_path=$($JQ_CMD -r ".path" "$(get_project_config "$id")")
-            echo "Searching in '$project_path' for: '$query'"
-            local payload=$($JQ_CMD -n --arg path "$project_path" --arg q "$query" '{project_path: $path, query: $q}')
-            curl -s -X POST -H "Content-Type: application/json" -d "$payload" "$MCP_SERVER_URL/search" | \
-                $JQ_CMD -r '.[] | "Source: \(.source)\nRelevance: \(.relevance)\nContent: \(.content | sub("^\n*";"") | sub("\n*$";""))\n--"'
+            echo "🧠 VOX Brain: Searching in '$project_path' for: '$query'"
+            # Use MCP tool via vox-brain
+            vox-brain search_project "$project_path" "$query"
             ;;
         help|*)
             echo "Context Dispatcher Commands:"

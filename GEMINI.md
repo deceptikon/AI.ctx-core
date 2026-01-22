@@ -1,22 +1,24 @@
-# 💎 REVISIONED CONTEXT: Modular Dispatcher (Project 'DEX' / 'VOX')
+# 🎯 NEXT STEPS: AI Core (Modular Phase 2)
 
-## 📍 Project Vision
-This is the **Revisioned & Cleaned** core of the context management system. 
-- **Modular Approach**: This repository houses the lightweight CLI and logic.
-- **Standalone Brain**: The RAG server resides in `../rag-mcp`.
-- **Legacy Fallback**: The original project is preserved at `~/MyWork/opencode-ai-context-dispatcher`.
+## 🛠 Operation: VOX Brain Stabilization
+The RAG server has been migrated to the Model Context Protocol (MCP) using FastMCP. The dispatcher is renamed to `vox`.
 
-## 🌀 Transition Context (Recovery Key)
-To restore full architectural knowledge from the legacy repository, run:
+### 📋 TODO List
+- [ ] **Verify MCP Tools**: Run `vox-brain inspect` and test `index_project` / `search_project` in the TUI.
+- [ ] **Fix Shell Pipe**: `vox search-v` currently uses stdio. We need to ensure the JSON-RPC response from `vox-brain` is parsed correctly by the Zsh dispatcher.
+- [ ] **Environment Sync**: Automate `uv sync` inside `rag-brain` during the main `./install.sh` run.
+- [ ] **Mammoth Logging**: Verify that `vox-brain` logs to `~/.opencode/context/logs/brain.log` as expected.
+- [ ] **Submodule Push**: Ensure all changes in `rag-brain` are pushed to its own origin (`deceptikon/rag-mcp`).
+
+### 📖 Reference Specs
+- **MCP Architecture**: [https://modelcontextprotocol.io/docs/learn/architecture](https://modelcontextprotocol.io/docs/learn/architecture)
+- **FastMCP SDK**: [https://github.com/modelcontextprotocol/python-sdk](https://github.com/modelcontextprotocol/python-sdk)
+
+### 🚀 Restoration Command
 ```bash
-ctx get-docs 3da7ab8253e7d441 note
-# Look for ID: 53af8a79 (Modular Transition Protocol)
+vox get-full 2ad33e6a0d0f9735
 ```
 
-## 🛠 Active Workstream
-1. **Tool Name**: Transitioning from `ctx` to `vox` or `dex`.
-2. **Selective Migration**: Moving rules/docs from legacy to this new modular structure.
-3. **API Contract**: Hardening the communication with the standalone RAG server at :8088.
-
 ---
-*Initialized on 2026-01-21 as the new Primary Source of Truth.*
+*Last Session: 2026-01-21 06:15*
+*Status: MCP Server Integrated, Cleanup Complete.*

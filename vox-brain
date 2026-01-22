@@ -1,0 +1,22 @@
+#!/bin/bash
+# vox-brain - Launcher for the Model Context Protocol RAG server
+
+# Resolve the real path of the script to handle symlinks
+SOURCE="$(readlink -f "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(dirname "$SOURCE")"
+# If we are in /home/lexx/MyWork/AI/ctx-core, the brain is in /home/lexx/MyWork/AI/rag-brain
+BRAIN_DIR="$(cd "$SCRIPT_DIR/../rag-brain" && pwd)"
+
+if [ ! -d "$BRAIN_DIR" ]; then
+    echo "Error: Could not find rag-brain directory at $BRAIN_DIR"
+    exit 1
+fi
+
+if [ "$1" == "inspect" ]; then
+    echo "🕵️  Starting MCP Inspector for VOX Brain..."
+    npx @modelcontextprotocol/inspector uv --directory "$BRAIN_DIR" run server.py
+else
+    echo "🧠 Starting VOX Brain (MCP Server)..."
+    # Run with uv for seamless dependency management
+    cd "$BRAIN_DIR" && uv run server.py
+fi

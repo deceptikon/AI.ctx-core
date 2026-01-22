@@ -1,57 +1,35 @@
-# OpenCode AI Context Dispatcher
+# OpenCode Context Dispatcher (VOX)
 
-A shell-based context management system for AI coding agents. Automatically indexes your codebase and provides relevant context to AI assistants.
+A modular, shell-based context management system for AI coding agents. Automatically indexes your codebase and provides relevant context to AI assistants via a standalone RAG brain.
+
+## 🌀 Modular Architecture
+- **vox/dex**: The high-level interface for interacting with project context.
+- **ctx-core**: The core dispatcher logic and project management.
+- **rag-brain**: A standalone Model Context Protocol (MCP) server for semantic search and RAG.
 
 ## Features
-
-- Automatic project context indexing and tracking
-- **Git-aware indexing**: Automatically respects `.gitignore` rules
-- **Expanded exclusions**: Built-in protection against indexing `node_modules`, `.git`, `.next`, `.brv`, and other build/dev noise
-- **Auto-titling**: Manual documents automatically get a title from their first line if not specified
-- Code structure extraction (functions, classes, methods)
-- Git-aware incremental updates
-- **Cross-repo environment syncing**: Easily sync `.env` variables between projects
-- **Manual documentation support** (rules, docs, notes, prompts)
-- Agent-specific context storage and retrieval
-- Cross-platform support (Linux/macOS)
-- **Context Diffs**: See what changed in the project knowledge since your last session
-- **Integrated semantic search**: ChromaDB + LlamaIndex available directly via `ctx search-v` and `ctx sync-v`
-- **Background syncing**: Semantic index automatically updates after reindexing or updates
+- **Namespace Safety**: `vox` avoids collisions with common tools like `kubectx`.
+- **Semantic Search**: Powered by a standalone RAG server (rag-brain) over port 8088.
+- **Git-aware indexing**: Automatically respects `.gitignore` rules.
+- **Cross-repo environment syncing**: Sync `.env` variables between projects.
+- **Manual documentation support**: rules, docs, notes, prompts.
 
 ## Installation
-
 ```bash
-git clone https://github.com/deceptikon/opencode-ai-context-dispatcher.git
-cd opencode-ai-context-dispatcher
-./install-context-dispatcher.sh
-```
-
-The installer will:
-1. Install shell dependencies (`jq`, `ripgrep`)
-2. Set up the context dispatcher
-3. Optionally install Python dependencies for semantic search
-
-Restart your shell or run:
-```bash
-source ~/.zshrc
+cd ctx-core
+./install.sh
 ```
 
 ## Quick Start
-
 ```bash
 # 1. Initialize a project
-ctx init /path/to/project "My Project"
-# Returns: <project_id>
+vox init /path/to/project "My Project"
 
 # 2. Index the codebase
-ctx reindex <project_id>
+vox reindex <project_id>
 
-# 3. Add business rules/docs
-ctx add-doc <project_id> rule "Always use TypeScript strict mode" "TS Strict"
-ctx add-doc <project_id> doc "API uses REST with JSON responses" "API Docs"
-
-# 4. Run opencode with context automatically injected
-ocx <project_id> "fix the authentication bug"
+# 3. Use semantic search
+dex search-v <project_id> "how does auth work?"
 ```
 
 ## OpenCode Integration (ocx)
