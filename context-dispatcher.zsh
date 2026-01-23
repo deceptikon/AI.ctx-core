@@ -7,6 +7,8 @@ AGENTS_DIR="$CONTEXT_ROOT/agents"
 CACHE_DIR="$CONTEXT_ROOT/cache"
 LOG_FILE="$CONTEXT_ROOT/logs/context.log"
 METRICS_FILE="$CONTEXT_ROOT/logs/metrics.jsonl"
+MCP_CONFIG_PATH="./mcp_servers.json"
+export MCP_CONFIG_PATH
 
 # Ensure directories exist
 mkdir -p {$PROJECTS_DIR,$AGENTS_DIR,$CACHE_DIR,$CONTEXT_ROOT/logs}
@@ -109,7 +111,7 @@ generate_project_id() {
 is_file_excluded() {
     local file_path="$1"
     local exclude_patterns=(${@:2})
-    
+
     for pattern in "${exclude_patterns[@]}"; do
         if [[ "$file_path" == *"/$pattern/"* || "$file_path" == *"/$pattern" || "$file_path" == "$pattern/"* || "$file_path" == "$pattern" ]]; then
             return 0 # Should exclude
@@ -306,7 +308,7 @@ reindex_context() {
 
     local config_path="$project_dir/config.json"
     local project_path=$($JQ_CMD -r ".path" "$config_path")
-    
+
     local target_path="$project_path"
     if [[ -n "$subpath" ]]; then
         target_path="$project_path/$subpath"
@@ -320,7 +322,7 @@ reindex_context() {
     fi
 
     local file_list="/tmp/reindex_files_$$.txt"
-    
+
     # Use git ls-files if it's a git repo
     if [[ -d "$project_path/.git" ]]; then
         log "Detected git repository..."
@@ -334,7 +336,7 @@ reindex_context() {
         local include_extensions=($($JQ_CMD -r ".include_extensions[]" "$config_path"))
         local exclude_patterns=($($JQ_CMD -r ".exclude_patterns[]" "$config_path"))
         local find_cmd="find \"$target_path\" -type f"
-        
+
         # Add extensions filter to find command if possible for speed
         if [[ ${#include_extensions[@]} -gt 0 ]]; then
             local ext_pattern=""
@@ -359,7 +361,7 @@ reindex_context() {
         for pattern in "${gitignore_patterns[@]}"; do
             find_cmd="$find_cmd -not -path \"*/$pattern/*\" -not -name \"$pattern\""
         done
-        
+
         eval "$find_cmd" > "$file_list" 2>/dev/null
     fi
 
@@ -367,7 +369,7 @@ reindex_context() {
     local total_files=0
     local filtered_list="/tmp/filtered_files_$$.txt"
     local exclude_patterns=($($JQ_CMD -r ".exclude_patterns[]" "$config_path"))
-    
+
     # Filter the file list using exclude_patterns
     while IFS= read -r file; do
         [[ -z "$file" ]] && continue
@@ -398,7 +400,7 @@ reindex_context() {
 
     while IFS= read -r file; do
         [[ -z "$file" ]] && continue
-        
+
         # Extension check (redundant but safe)
         local ext="${file##*.}"
         local match=false
@@ -449,19 +451,19 @@ prune_context() {
     for file in "${files[@]}"; do
         if is_file_excluded "$file" "${exclude_patterns[@]}"; then
             log "  Removing excluded file: $file"
-            
+
             # Remove from files object and remove its chunks
             local updated_index="/tmp/pruned_index_$$.json"
-            
+
             # Get chunk IDs for this file
             local chunk_ids=($($JQ_CMD -r ".files[\"$file\"].chunks[]" "$index_file"))
-            
+
             # Build jq command to remove file and all its chunks
             local jq_filter="del(.files[\"$file\"])"
             for cid in "${chunk_ids[@]}"; do
                 jq_filter="$jq_filter | del(.chunks[] | select(.id == \"$cid\"))"
             done
-            
+
             $JQ_CMD "$jq_filter" "$index_file" > "$updated_index" && mv "$updated_index" "$index_file"
             count=$((count + 1))
         fi
@@ -479,7 +481,7 @@ index_single_file() {
     local project_dir="$PROJECTS_DIR/$project_id"
     local config_file="$project_dir/config.json"
     local index_file="$project_dir/index.json"
-    
+
     # Check exclusion list
     local exclude_patterns=($($JQ_CMD -r ".exclude_patterns[]" "$config_file"))
     if is_file_excluded "$rel_path" "${exclude_patterns[@]}"; then
@@ -693,11 +695,11 @@ list_projects() {
     echo "Managed Projects:"
     local name path last project_id shortcut
     local i=1
-    
+
     # Header for shortcuts
     echo "SHORTCUT  ID                NAME (PATH)"
     echo "--------  ----------------  ----------------"
-    
+
     # We'll use a temp file to store the map for the current session
     local map_file="$CACHE_DIR/project_shortcuts.map"
     echo "# Project Shortcuts Map" > "$map_file"
@@ -707,7 +709,7 @@ list_projects() {
             name=$($JQ_CMD -r ".name" "$project_dir/config.json")
             path=$($JQ_CMD -r ".path" "$project_dir/config.json")
             project_id=$($BASENAME_CMD "$project_dir")
-            
+
             # Smart Shortcut Generation (FE_CTX, BE_CTX, CD_CTX)
             local prefix="CTX"
             local lname="${(L)name}"
@@ -715,25 +717,25 @@ list_projects() {
             elif [[ "$lname" == *backend* ]]; then prefix="BE_CTX";
             elif [[ "$lname" == *dispatcher* || "$lname" == *core* ]]; then prefix="CD_CTX";
             fi
-            
+
             # Unique shortcut check
             shortcut="${prefix}"
             if [[ -f "$map_file" ]] && $GREP_CMD -q "^$shortcut=" "$map_file"; then
                 shortcut="${prefix}${i}"
             fi
-            
+
             printf "%-8s  %-16s  %s (%s)\n" "$shortcut" "$project_id" "$name" "$path"
-            
+
             # Save to map
             echo "$shortcut=$project_id" >> "$map_file"
-            
+
             # Export as ENV variable for current session
             export "$shortcut=$project_id"
-            
+
             i=$((i + 1))
         fi
     done
-    
+
     echo ""
     echo "💡 Shortcuts are exported as ENV variables (e.g., \$FE_CTX)."
     echo "   You can use them in commands: ocx \$FE_CTX \"...\""
@@ -749,7 +751,7 @@ resolve_id() {
             echo "$val"
             return
         fi
-        
+
         # Fallback to map file
         local map_file="$CACHE_DIR/project_shortcuts.map"
         if [[ -f "$map_file" ]]; then
@@ -832,7 +834,7 @@ add_doc() {
         --arg content "$content" \
         --arg timestamp "$(date -Iseconds)" \
         '{id: $id, type: $type, title: $title, content: $content, timestamp: $timestamp}' >> "$doc_file"
-    
+
     log "Added $doc_type: $title ($doc_id)"
     echo "$doc_id"
 }
@@ -849,10 +851,10 @@ diff_context() {
     fi
 
     local since_ts=$(get_timestamp_days_ago "$days")
-    
+
     echo "Changes in project $project_id since $days day(s) ago:"
     echo "--------------------------------------------------------"
-    
+
     # Use jq to filter by timestamp
     # Note: timestamp is ISO, so we need to parse it or use string comparison if ISO
     $JQ_CMD -r --arg since "$(date -d "$days days ago" -Iseconds 2>/dev/null || date -v-${days}d -Iseconds)" \
@@ -873,7 +875,7 @@ sync_env() {
 
     local src_path=$($JQ_CMD -r ".path" "$(get_project_config "$src_id")")
     local dest_path=$($JQ_CMD -r ".path" "$(get_project_config "$dest_id")")
-    
+
     local src_env="$src_path/.env"
     local dest_env="$dest_path/.env"
 
@@ -890,7 +892,7 @@ sync_env() {
     echo "Syncing env from $src_id to $dest_id..."
 
     if [[ ${#keys[@]} -eq 0 ]]; then
-        # If no keys specified, show differences or ask? 
+        # If no keys specified, show differences or ask?
         # For now, just list what's in src
         echo "Source keys available:"
         grep -v '^#' "$src_env" | grep '=' | cut -d'=' -f1
@@ -918,7 +920,7 @@ sync_env() {
             echo "  ✅ Added $key"
         fi
     done
-    
+
     # Add a note to context about the sync
     add_doc "$dest_id" "note" "Synced environment variables ($*) from project $src_id" "Env Sync" > /dev/null
 }
@@ -1088,7 +1090,7 @@ generate_agent_guide() {
     fi
 
     local guide_path="$project_path/AGENTS.md"
-    
+
     cat << EOF > "$guide_path"
 # 🤖 Agent Onboarding & Context Guide: $project_name
 
@@ -1175,7 +1177,7 @@ context() {
 
     local cmd="$1"
     local id_arg="$2"
-    
+
     # Log metric for command usage
     if [[ "$cmd" != "help" && "$cmd" != "list" ]]; then
         log_metric "$cmd" "$(resolve_id "$id_arg")"
@@ -1275,8 +1277,8 @@ context() {
             fi
             local project_path=$($JQ_CMD -r ".path" "$(get_project_config "$id")")
             echo "🧠 VOX Brain: Requesting indexing for '$project_path'..."
-            # Use MCP tool via vox-brain
-            vox-brain index_project "$project_path"
+            # Use MCP CLI
+            mcp-cli default-server/index_project "{\"project_path\": \"$project_path\"}"
             ;;
         search-v|semantic-search)
             if ! check_brain_status; then return 1; fi
@@ -1288,47 +1290,46 @@ context() {
             fi
             local project_path=$($JQ_CMD -r ".path" "$(get_project_config "$id")")
             echo "🧠 VOX Brain: Searching in '$project_path' for: '$query'"
-            # Use MCP tool via vox-brain
-            vox-brain search_project "$project_path" "$query"
+            # Use MCP CLI
+            MCP_TIMEOUT=300 mcp-cli default-server/search_project "{\"project_path\": \"$project_path\", \"query\": \"$query\"}"
+            ;;
+        ask-v|ask)
+            if ! check_brain_status; then return 1; fi
+            local id=$(resolve_id "$2")
+            local question="${@:3}"
+            if [[ -z "$id" || -z "$question" ]]; then
+                echo "Usage: vox ask-v <project_id> <question>"
+                return 1
+            fi
+            local project_path=$($JQ_CMD -r ".path" "$(get_project_config "$id")")
+            echo "🧠 VOX Brain: Asking about '$project_path': '$question'"
+            # Use MCP CLI with ask_project tool
+            # Note: We can add --model if we want to expose it, for now use default
+            MCP_TIMEOUT=300 mcp-cli default-server/ask_project "{\"project_path\": \"$project_path\", \"question\": \"$question\"}"
             ;;
         help|*)
-            echo "Context Dispatcher Commands:"
+            echo "VOX - Voice of the Index (RAG + Context Manager)"
+            echo "Usage: vox <command> [args]"
             echo ""
-            echo "Project Management:"
-            echo "  init <path> [name]       Initialize context for a project"
-            echo "  init-agent <id>          Generate AGENTS.md guide in project root"
-            echo "  update <project_id>      Incremental update from git (and triggers semantic sync)"
-            echo "  reindex <project_id>     Full reindex of project (and triggers semantic sync)"
-            echo "  list                     List all managed projects"
-            echo "  stats <project_id>       Show project statistics"
-            echo "  prune <project_id>       Remove excluded files from index"
+            echo "1. Start Here:"
+            echo "   init <path> [name]       Register a project and get ID"
+            echo "   list                     List all registered projects"
             echo ""
-            echo "Semantic Search (Vector Store):"
-            echo "  sync-v <id>              Sync project to semantic index"
-            echo "  search-v <id> <query>    Search code by meaning"
+            echo "2. AI Memory (RAG):"
+            echo "   sync-v <id>              Index codebase for AI"
+            echo "   search-v <id> <q>        Find relevant code"
+            echo "   ask-v <id> <q>           Ask AI about the code"
             echo ""
-            echo "Context Retrieval:"
-            echo "  get <project_id> [query] Get code context (optional search)"
-            echo "  get-full <project_id>    Get full context (code + docs + rules)"
-            echo "  diff <project_id> [days] Show recently added context"
+            echo "3. Rules & Docs:"
+            echo "   add-doc <id> rule \"...\"  Add a rule"
+            echo "   list-docs <id>           Show docs/rules"
             echo ""
-            echo "Documentation & Rules:"
-            echo "  add-doc <id> <type> <text> [title]  Add doc (types: rule/doc/note/prompt)"
-            echo "  add-file <id> <type> <file> [title] Add doc from file"
-            echo "  list-docs <id> [type]               List project documents"
-            echo "  get-docs <id> [type]                Get document contents"
-            echo "  edit-doc <id> <doc_id>              Edit document in \$EDITOR"
-            echo "  rm-doc <id> <doc_id>                Remove a document"
-            echo ""
-            echo "Environment & Cross-Repo:"
-            echo "  sync-env <src> <dest> [keys...]     Sync .env vars between projects"
-            echo ""
-            echo "Agent Context:"
-            echo "  save-agent <name> <text> Save agent-specific context"
-            echo "  search-agent <name> [q]  Search agent context"
-            echo ""
-            echo "Maintenance:"
-            echo "  cleanup [days]           Clean old context (default: 30)"
+            echo "4. Advanced / Maintenance:"
+            echo "   update <id>              Incremental update (git)"
+            echo "   reindex <id>             Full reindex"
+            echo "   stats <id>               Show stats"
+            echo "   sync-env <src> <dest>    Sync .env vars"
+            echo "   (See source for full list of low-level commands)"
             ;;
     esac
 }
@@ -1343,7 +1344,7 @@ context() {
 parse_gitignore_patterns() {
     local project_path="$1"
     local gitignore_path="$project_path/.gitignore"
-    
+
     if [[ ! -f "$gitignore_path" ]]; then
         return
     fi
@@ -1352,20 +1353,20 @@ parse_gitignore_patterns() {
     grep -v '^\s*#' "$gitignore_path" | grep -v '^\s*$' | while read -r pattern; do
         # Trim leading/trailing whitespace
         pattern=$(echo "$pattern" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
-        
+
         # Ignore absolute paths or paths starting with ! (negation)
         [[ "$pattern" == /* ]] && continue
         [[ "$pattern" == !* ]] && continue
-        
+
         # Handle directory matching (** for recursive, * for single-level)
         pattern=$(echo "$pattern" | sed -e 's/\*\*/.*/')
-        
+
         # Escape some regex special chars
         pattern=$(echo "$pattern" | sed -e 's/\./\\./g')
-        
+
         # Convert glob pattern to regex-like path matching
         pattern=$(echo "$pattern" | sed -e 's/\*/[^/]*/')
-        
+
         echo "$pattern"
     done
 }

@@ -9,6 +9,7 @@ The RAG server has been migrated to the Model Context Protocol (MCP) using FastM
 - [ ] **Environment Sync**: Automate `uv sync` inside `rag-brain` during the main `./install.sh` run.
 - [ ] **Mammoth Logging**: Verify that `vox-brain` logs to `~/.opencode/context/logs/brain.log` as expected.
 - [ ] **Submodule Push**: Ensure all changes in `rag-brain` are pushed to its own origin (`deceptikon/rag-mcp`).
+- [ ] **MCP Manifest**: Prepare a manifest file for the local MCP server to make `vox-brain` discoverable via the Model Context Protocol.
 
 ### 📖 Reference Specs
 - **MCP Architecture**: [https://modelcontextprotocol.io/docs/learn/architecture](https://modelcontextprotocol.io/docs/learn/architecture)

@@ -21,8 +21,10 @@ if [[ -f "$DISPATCHER_PATH" ]]; then
     
     # Handle semantic search/sync via extensions if requested
     # Check both potential extension locations (installed vs repo)
-    EXT_BIN="$SCRIPT_DIR/../extensions/ctx-vector"
-    [[ ! -x "$EXT_BIN" ]] && EXT_BIN="$SCRIPT_DIR/extensions/ctx-vector"
+    # DISABLE LEGACY EXTENSION CHECK FOR RAG-BRAIN MIGRATION
+    # EXT_BIN="$SCRIPT_DIR/../extensions/ctx-vector"
+    # [[ ! -x "$EXT_BIN" ]] && EXT_BIN="$SCRIPT_DIR/extensions/ctx-vector"
+    EXT_BIN="" # Force bypass of legacy extension
 
     case "$1" in
         semantic-search|search-v)
@@ -34,6 +36,8 @@ if [[ -f "$DISPATCHER_PATH" ]]; then
                 exec "$EXT_BIN" search "$target_id" "$@"
             else
                 # Use RAG-brain if extension not found
+                # Pass original $1 to let context function handle resolution if needed, 
+                # but we resolved it above to target_id
                 context search-v "$target_id" "$@"
                 exit $?
             fi
@@ -42,7 +46,15 @@ if [[ -f "$DISPATCHER_PATH" ]]; then
             shift
             local target_id=$(resolve_id "$1")
             shift
+            # Fix: Don't check for extension binary for sync-v, enforce using context dispatcher (MCP)
             context sync-v "$target_id" "$@"
+            exit $?
+            ;;
+        ask-v|ask)
+            shift
+            local target_id=$(resolve_id "$1")
+            shift
+            context ask-v "$target_id" "$@"
             exit $?
             ;;
     esac

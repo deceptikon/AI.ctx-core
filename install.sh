@@ -41,6 +41,18 @@ cp "$REPO_DIR/vox-brain" "$OPENCODE_HOME/bin/vox-brain"
 chmod +x "$OPENCODE_HOME/bin/vox-brain"
 echo "  ✓ vox-brain (MCP Server launcher)"
 
+# Install RAG Brain (MCP Server)
+echo "🧠 Installing RAG Brain..."
+rm -rf "$OPENCODE_HOME/rag-mcp"
+cp -r "$REPO_DIR/../rag-brain" "$OPENCODE_HOME/rag-mcp"
+echo "  ✓ rag-brain installed to ~/.opencode/rag-mcp"
+
+# Install MCP Config
+if [[ -f "$REPO_DIR/mcp_servers.json" ]]; then
+    cp "$REPO_DIR/mcp_servers.json" "$OPENCODE_HOME/mcp_servers.json"
+    echo "  ✓ mcp_servers.json installed to ~/.opencode/mcp_servers.json"
+fi
+
 cp "$REPO_DIR/ocx" "$OPENCODE_HOME/bin/ocx"
 chmod +x "$OPENCODE_HOME/bin/ocx"
 echo "  ✓ ocx (main command)"
@@ -55,10 +67,10 @@ cp "$REPO_DIR"/templates/*.md "$OPENCODE_HOME/templates/"
 echo "  ✓ onboarding templates"
 
 # Copy optional extensions
-if [[ -f "$REPO_DIR/extensions/vector_store.py" ]]; then
-    cp "$REPO_DIR/extensions/vector_store.py" "$OPENCODE_HOME/extensions/"
-    echo "  ✓ vector_store.py (optional)"
-fi
+# if [[ -f "$REPO_DIR/extensions/vector_store.py" ]]; then
+#     cp "$REPO_DIR/extensions/vector_store.py" "$OPENCODE_HOME/extensions/"
+#     echo "  ✓ vector_store.py (optional)"
+# fi
 
 # Create symlinks in ~/.local/bin (or ~/bin if preferred)
 echo ""

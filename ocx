@@ -37,7 +37,7 @@ show_help() {
     echo "  ocx -m anthropic/claude-sonnet-4-20250514 abc123  # Use specific model"
     echo "  ocx -a my-agent abc123 'task'                    # Use specific agent with tools"
     echo ""
-    echo "Use 'ctx list' to see available project IDs."
+    echo "Use 'vox list' to see available project IDs."
     echo "Use 'opencode agent list' to see available agents."
 }
 
@@ -155,7 +155,7 @@ get_context_data() {
 PROJECT_DIR="$HOME/.opencode/context/projects/$PROJECT_ID"
 if [[ ! -d "$PROJECT_DIR" ]]; then
     echo -e "${RED}Error: Project '$PROJECT_ID' not found.${NC}"
-    echo "Use 'ctx list' to see available projects."
+    echo "Use 'vox list' to see available projects."
     exit 1
 fi
 
@@ -163,7 +163,7 @@ fi
 PROJECT_NAME=$(jq -r '.name' "$PROJECT_DIR/config.json" 2>/dev/null || echo "Unknown")
 PROJECT_PATH=$(jq -r '.path' "$PROJECT_DIR/config.json" 2>/dev/null || echo "Unknown")
 
-# Build context - use Python ctx tool to extract from JSONL
+# Build context - use Python vox tool to extract from JSONL
 CONTEXT_FILE="/tmp/opencode_context_$$.md"
 
 {
@@ -175,10 +175,10 @@ CONTEXT_FILE="/tmp/opencode_context_$$.md"
     echo ""
     echo "---"
     echo ""
-    
+
     # Load context from JSONL using grep (fast, no external commands)
     DOCS_FILE="$HOME/.opencode/context/docs/$PROJECT_ID/docs.jsonl"
-    
+
     if [[ -f "$DOCS_FILE" ]]; then
         # Extract and display rules
         if [[ "$CONTEXT_MODE" == "full" || "$CONTEXT_MODE" == "rules" || "$CONTEXT_MODE" == "docs" ]]; then
@@ -190,7 +190,7 @@ CONTEXT_FILE="/tmp/opencode_context_$$.md"
                 echo ""
             fi
         fi
-        
+
         # Extract and display docs
         if [[ "$CONTEXT_MODE" == "full" || "$CONTEXT_MODE" == "docs" ]]; then
             DOCS_COUNT=$(grep '"type": "doc"' "$DOCS_FILE" 2>/dev/null | wc -l)
@@ -201,7 +201,7 @@ CONTEXT_FILE="/tmp/opencode_context_$$.md"
                 echo ""
             fi
         fi
-        
+
         # Extract and display notes
         if [[ "$CONTEXT_MODE" == "full" ]]; then
             NOTES_COUNT=$(grep '"type": "note"' "$DOCS_FILE" 2>/dev/null | wc -l)
@@ -213,25 +213,43 @@ CONTEXT_FILE="/tmp/opencode_context_$$.md"
             fi
         fi
     fi
-    
+
     echo "🛑 STOP! READ THIS BEFORE STARTING! 🛑"
     echo "## 🛠 MANDATORY AGENT PROTOCOL"
     echo "You are working in a managed context. To succeed, you MUST follow these steps:"
-    echo "1. **Discovery**: Run 'ctx get-docs $PROJECT_ID rule' to see mandatory project standards."
-    echo "2. **Environment**: Tech stack details are in 'ctx get-docs $PROJECT_ID doc'."
-    echo "3. **Crucial Rule**: 'ctx' is NOT an AI tool. It is a CLI COMMAND."
-    echo "   - ❌ WRONG: ctx get-docs(id='...') "
-    echo "   - ✅ CORRECT: bash { command: 'ctx get-docs $PROJECT_ID rule' }"
-    echo "4. **Tools**: ALL commands (ls, yarn, git, ctx, etc.) MUST be executed via your 'bash' tool."
+    echo "1. **Discovery**: Run 'vox get-docs $PROJECT_ID rule' to see mandatory project standards."
+    echo "2. **Environment**: Tech stack details are in 'vox get-docs $PROJECT_ID doc'."
+    echo "3. **Crucial Rule**: 'vox' is NOT an AI tool. It is a CLI COMMAND."
+    echo "   - ❌ WRONG: vox get-docs(id='...') "
+    echo "   - ✅ CORRECT: bash { command: 'vox get-docs $PROJECT_ID rule' }"
+    echo "4. **Tools**: ALL commands (ls, yarn, git, vox, etc.) MUST be executed via your 'bash' tool."
     echo "5. **Verification**: Always run the project's quality checks (found in rules) before reporting completion."
     echo ""
     echo "**Example Correct Usage**:"
-    echo "bash { command: 'ctx get-docs $PROJECT_ID rule' }"
+    echo "bash { command: 'vox get-docs $PROJECT_ID rule' }"
     echo ""
-    echo "Available context commands: ctx add-doc, ctx get-docs, ctx list-docs, ctx search-v, ctx sync-v"
+    echo "Available context commands: vox add-doc, vox get-docs, vox list-docs, vox search-v, vox sync-v"
     echo "---"
-    echo ""
+    echo "### Semantic Search (`mcp-cli`)
+    -   `mcp-cli default-server/index_project '{"project_path": "/path/to/project"}'`: Index a project into the vector store.
+    -   `mcp-cli default-server/search_project '{"project_path": "/path/to/project", "query": "your query"}'`: Search for code by meaning.
     
+    ```bash
+    # Usage: mcp-cli <server_name>/<tool_name> '<json_payload>'
+    mcp-cli default-server/index_project '{"project_path": "/path/to/your/project"}'
+    ```
+    You will see log output from the `vox-brain` server as it processes your files.
+    
+    #### 3. Search the Index
+    
+    Once indexed, you can ask questions.
+    
+    ```bash
+    # Usage: mcp-cli <server_name>/<tool_name> '<json_payload>'
+    mcp-cli default-server/search_project '{"project_path": "/path/to/project", "query": "how does the dispatcher work?"}'
+    ```
+    The server will return the most relevant code snippets related to your query."
+
 } > "$CONTEXT_FILE"
 
 # Show summary unless quiet
@@ -258,7 +276,7 @@ AGENT_FLAG=""
 if [[ "$INTERACTIVE" == "true" ]]; then
     # Interactive TUI mode - change to project directory
     cd "$PROJECT_PATH" 2>/dev/null || true
-    
+
     # Show context details
     if [[ "$QUIET" == "false" ]]; then
         echo -e "${YELLOW}Starting interactive mode in: $PROJECT_PATH${NC}"
@@ -268,7 +286,7 @@ if [[ "$INTERACTIVE" == "true" ]]; then
         fi
         echo ""
     fi
-    
+
     # Build prompt for TUI if message is provided
     if [[ -n "$MESSAGE" ]]; then
         CONTEXT_CONTENT=$(cat "$CONTEXT_FILE")
@@ -280,7 +298,7 @@ YOUR SPECIFIC TASK:
 ================================================================================
 $MESSAGE
 
-(Note: If you are new to this project, your first action must be to run 'ctx get-docs $PROJECT_ID rule' to understand mandatory standards.)"
+(Note: If you are new to this project, your first action must be to run 'vox get-docs $PROJECT_ID rule' to understand mandatory standards.)"
         # Use --prompt flag to pass message to interactive TUI
         opencode "$PROJECT_PATH" --prompt "$PROMPT_TEXT" $MODEL_FLAG $AGENT_FLAG
     else
@@ -296,9 +314,9 @@ else
         echo -e "${YELLOW}  ocx $PROJECT_ID (without message to enter interactive mode)${NC}"
         echo ""
     fi
-    
+
     CONTEXT_CONTENT=$(cat "$CONTEXT_FILE")
-    
+
     FULL_MESSAGE="PROJECT CONTEXT FOR '$PROJECT_NAME':
 ================================================================================
 
@@ -309,7 +327,7 @@ USER REQUEST:
 ================================================================================
 
 $MESSAGE"
-    
+
     if [[ -n "$AGENT" ]]; then
         opencode run "$FULL_MESSAGE" $MODEL_FLAG $AGENT_FLAG
     else
