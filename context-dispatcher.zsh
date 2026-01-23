@@ -1277,8 +1277,10 @@ context() {
             fi
             local project_path=$($JQ_CMD -r ".path" "$(get_project_config "$id")")
             echo "🧠 VOX Brain: Requesting indexing for '$project_path'..."
-            # Use MCP CLI
-            mcp-cli default-server/index_project "{\"project_path\": \"$project_path\"}"
+            # Use MCP CLI with a shorter timeout for the tool call specifically
+            # and pipe to cat to ensure we see output immediately
+            MCP_TIMEOUT=120 mcp-cli default-server/index_project "{\"project_path\": \"$project_path\"}" | cat
+            echo "✅ Sync command finished."
             ;;
         search-v|semantic-search)
             if ! check_brain_status; then return 1; fi
