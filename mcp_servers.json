@@ -11,11 +11,11 @@
       "env": {
         "HOME": "/home/lexx",
         "LOGNAME": "lexx",
-        "PATH": "/home/lexx/.npm/_npx/5a9d879542beca3a/node_modules/.bin:/home/lexx/MyWork/AI/ctx-core/node_modules/.bin:/home/lexx/MyWork/AI/node_modules/.bin:/home/lexx/MyWork/node_modules/.bin:/home/lexx/node_modules/.bin:/home/node_modules/.bin:/node_modules/.bin:/usr/lib/node_modules/npm/node_modules/@npmcli/run-script/lib/node-gyp-bin:/home/lexx/scripts:/home/lexx/.opencode/bin:/home/lexx/.local/bin:/home/lexx/scripts:/home/lexx/.opencode/bin:/home/lexx/.local/bin:/home/lexx/scripts:/home/lexx/.opencode/bin:/home/lexx/.local/bin:/home/lexx/scripts:/home/lexx/.opencode/bin:/home/lexx/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/opt/android-sdk/platform-tools:/var/lib/flatpak/exports/bin:/usr/lib/jvm/default/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl:/opt/android-sdk/platform-tools:/opt/android-sdk/platform-tools",
+        "PATH": "/home/lexx/.npm/_npx/5a9d879542beca3a/node_modules/.bin:/home/lexx/MyWork/AI/vox-core/node_modules/.bin:/home/lexx/MyWork/AI/node_modules/.bin:/home/lexx/MyWork/node_modules/.bin:/home/lexx/node_modules/.bin:/home/node_modules/.bin:/node_modules/.bin:/usr/lib/node_modules/npm/node_modules/@npmcli/run-script/lib/node-gyp-bin:/home/lexx/scripts:$VOX_HOME/bin:/home/lexx/.local/bin:/home/lexx/scripts:$VOX_HOME/bin:/home/lexx/.local/bin:/home/lexx/scripts:$VOX_HOME/bin:/home/lexx/.local/bin:/home/lexx/scripts:$VOX_HOME/bin:/home/lexx/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/opt/android-sdk/platform-tools:/var/lib/flatpak/exports/bin:/usr/lib/jvm/default/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl:/opt/android-sdk/platform-tools:/opt/android-sdk/platform-tools",
         "SHELL": "/usr/bin/zsh",
         "TERM": "xterm-256color",
         "USER": "lexx",
-        "CONTEXT_ROOT": "/home/lexx/.opencode/context"
+        "CONTEXT_ROOT": "$VOX_HOME/context"
       }
     }
   }

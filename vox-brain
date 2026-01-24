@@ -4,8 +4,10 @@
 # Resolve the real path of the script to handle symlinks
 SOURCE="$(readlink -f "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(dirname "$SOURCE")"
-# If we are in /home/lexx/MyWork/AI/ctx-core, the brain is in /home/lexx/MyWork/AI/rag-brain
-BRAIN_DIR="$(cd "$SCRIPT_DIR/../rag-brain" && pwd)"
+# If we are in /home/lexx/MyWork/AI/vox-core, the brain is in /home/lexx/MyWork/AI/rag-brain
+# BRAIN_DIR="$(cd "$SCRIPT_DIR/../rag-brain" && pwd)"
+BRAIN_DIR="$VOX_HOME/rag-mcp"
+
 
 if [ ! -d "$BRAIN_DIR" ]; then
     echo "Error: Could not find rag-brain directory at $BRAIN_DIR"

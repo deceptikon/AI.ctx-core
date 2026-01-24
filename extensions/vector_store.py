@@ -22,7 +22,7 @@ from pathlib import Path
 from datetime import datetime
 
 # Configuration
-CONTEXT_ROOT = Path.home() / ".opencode" / "context"
+CONTEXT_ROOT = Path.home() / "$VOX_HOME" / "context"
 PROJECTS_DIR = CONTEXT_ROOT / "projects"
 DOCS_DIR = CONTEXT_ROOT / "docs"
 VECTOR_DIR = CONTEXT_ROOT / "vectors"

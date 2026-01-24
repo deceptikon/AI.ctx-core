@@ -18,7 +18,7 @@ PHASE 1: HEALTH AUDIT
 1. Check basic stats:
    run ctx stats <id>
 2. Audit the index for "pollution":
-   run grep -E "node_modules|\.next|dist|build|coverage" ~/.opencode/context/projects/<id>/index.json | head -20
+   run grep -E "node_modules|\.next|dist|build|coverage" $VOX_HOME/context/projects/<id>/index.json | head -20
 3. If pollution is found, clean it:
    run ctx prune <id>
 

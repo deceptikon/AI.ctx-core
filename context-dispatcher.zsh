@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Context Dispatcher v1.0 for AI Agents
 
-CONTEXT_ROOT="$HOME/.opencode/context"
+CONTEXT_ROOT="$VOX_HOME/context"
 PROJECTS_DIR="$CONTEXT_ROOT/projects"
 AGENTS_DIR="$CONTEXT_ROOT/agents"
 CACHE_DIR="$CONTEXT_ROOT/cache"
@@ -697,13 +697,14 @@ list_projects() {
     local i=1
 
     # Header for shortcuts
-    echo "SHORTCUT  ID                NAME (PATH)"
-    echo "--------  ----------------  ----------------"
+    echo "______  ________________  _______________________"
+    echo " VXID    ID                NAME (PATH)"
+    echo "======  ================  ======================="
 
     # We'll use a temp file to store the map for the current session
-    local map_file="$CACHE_DIR/project_shortcuts.map"
-    echo "# Project Shortcuts Map" > "$map_file"
-
+    map_file="$HOME/.voxenv"
+    # echo "# Project Shortcuts Map" > "$map_file"
+echo "$PROJECTS_DIR ----- $BASENAME_CMD =========== $project_dir"
     for project_dir in "$PROJECTS_DIR"/*; do
         if [[ -d "$project_dir" && -f "$project_dir/config.json" ]]; then
             name=$($JQ_CMD -r ".name" "$project_dir/config.json")
@@ -711,30 +712,32 @@ list_projects() {
             project_id=$($BASENAME_CMD "$project_dir")
 
             # Smart Shortcut Generation (FE_CTX, BE_CTX, CD_CTX)
-            local prefix="CTX"
-            local lname="${(L)name}"
-            if [[ "$lname" == *frontend* ]]; then prefix="FE_CTX";
-            elif [[ "$lname" == *backend* ]]; then prefix="BE_CTX";
-            elif [[ "$lname" == *dispatcher* || "$lname" == *core* ]]; then prefix="CD_CTX";
-            fi
+            # Прям пиздец смарт бро :D
+            local prefix="VX"
+            # local lname="${(L)name}"
+            # if [[ "$lname" == *frontend* ]]; then prefix="FE_CTX";
+            # elif [[ "$lname" == *backend* ]]; then prefix="BE_CTX";
+            # elif [[ "$lname" == *dispatcher* || "$lname" == *core* ]]; then prefix="CD_CTX";
+            # fi
 
             # Unique shortcut check
             shortcut="${prefix}"
             if [[ -f "$map_file" ]] && $GREP_CMD -q "^$shortcut=" "$map_file"; then
-                shortcut="${prefix}${i}"
+                shortcut="${prefix}$i"
             fi
 
-            printf "%-8s  %-16s  %s (%s)\n" "$shortcut" "$project_id" "$name" "$path"
+            printf "%-8s  %-16s  %s (%s)\n" "$shortcut$i" "$project_id" "$name" "$path"
 
             # Save to map
-            echo "$shortcut=$project_id" >> "$map_file"
+            echo "export $shortcut$i=$project_id" >> "$map_file"
 
-            # Export as ENV variable for current session
-            export "$shortcut=$project_id"
+            # # Export as ENV variable for current session
+            # export "$shortcut=$project_id"
 
             i=$((i + 1))
         fi
     done
+    source "$map_file"
 
     echo ""
     echo "💡 Shortcuts are exported as ENV variables (e.g., \$FE_CTX)."
@@ -744,16 +747,19 @@ list_projects() {
 # Resolve ID from shortcut if needed
 resolve_id() {
     local input="$1"
-    if [[ "$input" == *_CTX* ]]; then
+    if [[ "$input" == *VX* ]]; then
         # Check if it's an environment variable
-        local val=$(eval echo "\$$input")
-        if [[ -n "$val" ]]; then
-            echo "$val"
-            return
+        if [[ "$input" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+            # It's a valid variable name, so we can safely try to expand it
+            local val="${!input}"
+            if [[ -n "$val" ]]; then
+                echo "$val"
+                return
+            fi
         fi
 
         # Fallback to map file
-        local map_file="$CACHE_DIR/project_shortcuts.map"
+        local map_file="/project_shortcuts.map"
         if [[ -f "$map_file" ]]; then
             grep "^$input=" "$map_file" | head -n 1 | cut -d'=' -f2
             return
@@ -772,20 +778,35 @@ project_stats() {
     fi
 
     local index_file="$project_dir/index.json"
+    local config_file="$project_dir/config.json"
 
-    if [[ ! -f "$index_file" ]] || [[ ! -s "$index_file" ]]; then
-        echo "No index found for project. Run: ctx reindex $project_id"
-        return
+    echo "Project Statistics: $project_id"
+    echo "  Name: $($JQ_CMD -r ".name" "$config_file")"
+    echo "  Path: $($JQ_CMD -r ".path" "$config_file")"
+
+    if [[ -f "$index_file" ]] && [[ -s "$index_file" ]]; then
+        local files_count=$($JQ_CMD ".files | length" "$index_file" 2>/dev/null)
+        local chunks_count=$($JQ_CMD ".chunks | length" "$index_file" 2>/dev/null)
+        local total_size=$($JQ_CMD "[.chunks[].content | length] | add // 0" "$index_file" 2>/dev/null)
+
+        echo "  --- Shell Index ---"
+        echo "    Files: ${files_count:-0}"
+        echo "    Chunks: ${chunks_count:-0}"
+        echo "    Total size: ${total_size:-0} chars"
+    else
+        echo "  --- Shell Index ---"
+        echo "    Status: Not found (Run 'vox reindex $project_id')"
     fi
 
-    local files_count=$($JQ_CMD ".files | length" "$index_file" 2>/dev/null)
-    local chunks_count=$($JQ_CMD ".chunks | length" "$index_file" 2>/dev/null)
-    local total_size=$($JQ_CMD "[.chunks[].content | length] | add // 0" "$index_file" 2>/dev/null)
-
-    echo "Project Statistics:"
-    echo "  Files: ${files_count:-0}"
-    echo "  Chunks: ${chunks_count:-0}"
-    echo "  Total size: ${total_size:-0} chars"
+    # Check Vector DB (chroma)
+    local db_path="$project_dir/.rag_db" # Check if server uses project dir or local
+    # Actually, the server uses a central .rag_db in its workdir for now.
+    # We'll just mention the brain is available.
+    if check_brain_status &>/dev/null; then
+        echo "  --- VOX Brain ---"
+        echo "    Status: Ready"
+        echo "    Hint: Use 'vox search-v $project_id' to test"
+    fi
 }
 
 cleanup_old_context() {
@@ -808,7 +829,7 @@ add_doc() {
     local title="$4"
 
     if [[ -z "$project_id" ]] || [[ -z "$doc_type" ]] || [[ -z "$content" ]]; then
-        echo "Usage: ctx add-doc <project_id> <type> <content> [title]"
+        echo "Usage: vox add-doc <project_id> <type> <content> [title]"
         echo "Types: rule, doc, note, prompt"
         return 1
     fi
@@ -869,7 +890,7 @@ sync_env() {
     local keys=("$@")
 
     if [[ -z "$src_id" || -z "$dest_id" ]]; then
-        echo "Usage: ctx sync-env <src_id> <dest_id> [key1 key2 ...]"
+        echo "Usage: vox sync-env <src_id> <dest_id> [key1 key2 ...]"
         return 1
     fi
 
@@ -933,7 +954,7 @@ link_docs() {
     local relation="${4:-related_to}"
 
     if [[ -z "$project_id" ]] || [[ -z "$source_id" ]] || [[ -z "$target_id" ]]; then
-        echo "Usage: ctx link <project_id> <source_id> <target_id> [relation]"
+        echo "Usage: vox link <project_id> <source_id> <target_id> [relation]"
         return 1
     fi
 
@@ -1106,31 +1127,31 @@ If you are new to this project or the context feels "cold", follow these steps t
 ### 1. Load Full Context
 Get all established rules, documentation, and code structure:
 \`\`\`bash
-ctx get-full $project_id
+vox get-full $project_id
 \`\`\`
 
 ### 2. Semantic Exploration
 If you need to understand *how* something works conceptually:
 \`\`\`bash
-ctx search-v $project_id "how does the authentication flow work?"
+vox search-v $project_id "how does the authentication flow work?"
 \`\`\`
 
 ### 3. Identify Tools & Workflows
 Check for project-specific commands (testing, linting, building):
 \`\`\`bash
-ctx get-docs $project_id rule
+vox get-docs $project_id rule
 \`\`\`
 
 ## 🛠 Essential Commands
-- \`ctx list-docs $project_id\` - See all available documentation
-- \`ctx diff $project_id\` - See what changed recently in the context
-- \`ctx stats $project_id\` - Check indexing status
-- \`ctx update $project_id\` - Sync latest git changes to context
+- \`vox list-docs $project_id\` - See all available documentation
+- \`vox diff $project_id\` - See what changed recently in the context
+- \`vox stats $project_id\` - Check indexing status
+- \`vox update $project_id\` - Sync latest git changes to context
 
 ## 🔗 Cross-Project Sync
 If you need to sync environment variables from another project:
 \`\`\`bash
-ctx sync-env <source_project_id> $project_id SECRET_KEY API_URL
+vox sync-env <source_project_id> $project_id SECRET_KEY API_URL
 \`\`\`
 
 ## ✍️ Contributing to Context
@@ -1138,10 +1159,10 @@ When you discover a new pattern, fix a complex bug, or identify a recurring issu
 
 \`\`\`bash
 # Add a new rule
-ctx add-doc $project_id rule "Always use 'uv run pytest' for testing" "Testing Standard"
+vox add-doc $project_id rule "Always use 'uv run pytest' for testing" "Testing Standard"
 
 # Add a workflow note
-ctx add-doc $project_id note "To fix DB migration issues, run: rm dev.db && python manage.py migrate" "DB Troubleshooting"
+vox add-doc $project_id note "To fix DB migration issues, run: rm dev.db && python manage.py migrate" "DB Troubleshooting"
 \`\`\`
 
 ## 📋 Onboarding Checklist (For First Session)
@@ -1149,7 +1170,7 @@ If this is the first time an agent is working here, please:
 1. [ ] Explore the directory structure (\`ls -R\`)
 2. [ ] Identify the tech stack (\`package.json\`, \`requirements.txt\`, etc.)
 3. [ ] Test the build/test commands
-4. [ ] Document your findings using \`ctx add-doc\`
+4. [ ] Document your findings using \`vox add-doc\`
 
 ---
 *Generated by OpenCode Context Dispatcher*
@@ -1171,7 +1192,7 @@ context() {
         if command -v vox-brain &> /dev/null; then
             return 0
         fi
-        echo "Error: vox-brain command not found. Run ./install.sh in ctx-core."
+        echo "Error: vox-brain command not found. Run ./install.sh in vox-core."
         return 1
     }
 
@@ -1195,14 +1216,16 @@ context() {
             local id=$(resolve_id "$2")
             update_context "$id"
             if check_brain_status &>/dev/null; then
-                context sync-v "$id" &
+                echo "🧠 VOX Brain: Background sync started (log: $LOG_FILE)"
+                context sync-v "$id" >> "$LOG_FILE" 2>&1 &
             fi
             ;;
         reindex)
             local id=$(resolve_id "$2")
             reindex_context "$id" "$3"
             if check_brain_status &>/dev/null; then
-                context sync-v "$id" &
+                echo "🧠 VOX Brain: Background sync started (log: $LOG_FILE)"
+                context sync-v "$id" >> "$LOG_FILE" 2>&1 &
             fi
             ;;
         get)
@@ -1337,10 +1360,10 @@ context() {
 }
 
 
-# alias ctx="source ~/.opencode/context-dispatcher.zsh && ~/.opencode/context"
+# alias vox="source $VOX_HOME/context-dispatcher.zsh && $VOX_HOME/context"
 # pwd
-# echo "ctx-tool init finished"
-# ctx
+# echo "vox-tool init finished"
+# vox
 
 # Parse .gitignore for exclusion patterns
 parse_gitignore_patterns() {

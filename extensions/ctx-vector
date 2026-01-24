@@ -11,7 +11,7 @@ if [[ ! -f "$PYTHON_SCRIPT" ]]; then
 fi
 
 # Check for Python venv
-PYTHON_BIN="$HOME/.opencode/venv/bin/python"
+PYTHON_BIN="$VOX_HOME/venv/bin/python"
 if [[ ! -f "$PYTHON_BIN" ]]; then
     PYTHON_BIN="python3"
 fi

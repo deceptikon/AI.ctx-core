@@ -27,12 +27,12 @@ install_package() {
 
 # # 1. Create directories
 # echo "[1/6] Creating directories..."
-# mkdir -p ~/.opencode/context/{projects,agents,cache,logs,docs,vectors}
+# mkdir -p $VOX_HOME/context/{projects,agents,cache,logs,docs,vectors}
 # mkdir -p ~/bin
 
 # # 2. Copy dispatcher
 # echo "[2/6] Installing context dispatcher..."
-# cp context-dispatcher.zsh ~/.opencode/
+# cp context-dispatcher.zsh $VOX_HOME/
 
 # # 3. Copy wrapper and extensions
 # echo "[3/6] Installing wrapper and extensions..."
@@ -41,9 +41,9 @@ install_package() {
 
 # # Copy Python extension if exists
 # if [[ -d extensions ]]; then
-#     mkdir -p ~/.opencode/extensions
-#     cp -r extensions/* ~/.opencode/extensions/
-#     chmod +x ~/.opencode/extensions/ctx-vector 2>/dev/null || true
+#     mkdir -p $VOX_HOME/extensions
+#     cp -r extensions/* $VOX_HOME/extensions/
+#     chmod +x $VOX_HOME/extensions/vox-vector 2>/dev/null || true
 # fi
 
 # 4. Install shell dependencies
@@ -62,6 +62,18 @@ else
     echo "  ripgrep: OK"
 fi
 
+if ! command -v zsh &> /dev/null; then
+    echo "  Installing zsh..."
+    install_package zsh
+else
+    echo "  zsh: OK"
+fi
+
+cd $VOX_HOME/rag-mcp && uv sync
+
+# Install the MCP CLI tool locally to avoid permissions issues
+yarn --silent add @modelcontextprotocol/inspector@latest
+
 # echo ""
 # echo "=========================================="
 # echo "  Installation Complete!"
@@ -70,24 +82,24 @@ fi
 # echo "Quick start:"
 # echo ""
 # echo '  1. Initialize a project:'
-# echo '     ctx init /path/to/project "Project Name"'
+# echo '     vox init /path/to/project "Project Name"'
 # echo ""
 # echo "  2. Index the codebase:"
-# echo "     ctx reindex <project_id>"
+# echo "     vox reindex <project_id>"
 # echo ""
 # echo "  3. Add rules/documentation:"
-# echo '     ctx add-doc <project_id> rule "Always use TypeScript" "TS Rule"'
+# echo '     vox add-doc <project_id> rule "Always use TypeScript" "TS Rule"'
 # echo ""
 # echo "  4. Get full context for AI:"
-# echo "     ctx get-full <project_id>"
+# echo "     vox get-full <project_id>"
 # echo ""
 # echo "  5. List projects:"
-# echo "     ctx list"
+# echo "     vox list"
 # echo ""
 # echo "  6. (Optional) Semantic search:"
-# echo '     python ~/.opencode/extensions/vector_store.py index <project_id>'
-# echo '     python ~/.opencode/extensions/vector_store.py search <project_id> "how does auth work"'
+# echo '     python $VOX_HOME/extensions/vector_store.py index <project_id>'
+# echo '     python $VOX_HOME/extensions/vector_store.py search <project_id> "how does auth work"'
 # echo ""
-# echo "Run 'ctx help' for all commands."
+# echo "Run 'vox help' for all commands."
 # echo ""
 # echo "Restart your shell or run: source $SHELL_RC"

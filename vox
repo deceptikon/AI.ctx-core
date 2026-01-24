@@ -18,12 +18,12 @@ fi
 
 if [[ -f "$DISPATCHER_PATH" ]]; then
     source "$DISPATCHER_PATH"
-    
+
     # Handle semantic search/sync via extensions if requested
     # Check both potential extension locations (installed vs repo)
     # DISABLE LEGACY EXTENSION CHECK FOR RAG-BRAIN MIGRATION
-    # EXT_BIN="$SCRIPT_DIR/../extensions/ctx-vector"
-    # [[ ! -x "$EXT_BIN" ]] && EXT_BIN="$SCRIPT_DIR/extensions/ctx-vector"
+    # EXT_BIN="$SCRIPT_DIR/../extensions/vox-vector"
+    # [[ ! -x "$EXT_BIN" ]] && EXT_BIN="$SCRIPT_DIR/extensions/vox-vector"
     EXT_BIN="" # Force bypass of legacy extension
 
     case "$1" in
@@ -36,7 +36,7 @@ if [[ -f "$DISPATCHER_PATH" ]]; then
                 exec "$EXT_BIN" search "$target_id" "$@"
             else
                 # Use RAG-brain if extension not found
-                # Pass original $1 to let context function handle resolution if needed, 
+                # Pass original $1 to let context function handle resolution if needed,
                 # but we resolved it above to target_id
                 context search-v "$target_id" "$@"
                 exit $?
@@ -64,4 +64,3 @@ else
     echo "Error: Context dispatcher not found at $DISPATCHER_PATH"
     exit 1
 fi
-
