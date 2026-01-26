@@ -51,8 +51,14 @@ echo " Download and install prerequisites..."
 # Install RAG Brain (MCP Server)
 echo "🧠 Installing RAG Brain..."
 rm -rf "$VOX_HOME/rag-mcp"
-cp -r "$REPO_DIR/../rag-brain" "$VOX_HOME/rag-mcp"
-echo "  ✓ rag-brain installed to $VOX_HOME/rag-mcp"
+# Copy source files, ignoring the virtual environment and caches for speed
+mkdir -p "$VOX_HOME/rag-mcp"
+cp -rp "$REPO_DIR/../rag-brain/." "$VOX_HOME/rag-mcp/"
+rm -rf "$VOX_HOME/rag-mcp/.venv" "$VOX_HOME/rag-mcp/__pycache__"
+
+echo "  ✓ rag-brain source installed to $VOX_HOME/rag-mcp"
+(cd "$VOX_HOME/rag-mcp" && uv sync --quiet)
+echo "  ✓ rag-brain dependencies synced"
 
 # Install MCP Config
 if [[ -f "$REPO_DIR/mcp_servers.json" ]]; then
@@ -158,22 +164,16 @@ else
     echo "  ⚠️  ocx-onboard not in PATH (reload shell or check PATH)"
 fi
 
-# Reload shell environment for current session
-echo ""
-echo "⚡ Reloading shell environment..."
-if [[ -f "$HOME/.zshrc" ]]; then
-    source "$HOME/.zshrc" 2>/dev/null || true
-elif [[ -f "$HOME/.bashrc" ]]; then
-    source "$HOME/.bashrc" 2>/dev/null || true
-fi
+# Update current session PATH
+export PATH="$HOME/.local/bin:$PATH"
 
-# Re-verify after reload
+# Re-verify after PATH update
 echo ""
-echo "✅ Final verification after reload..."
+echo "✅ Final verification..."
 if command -v vox &> /dev/null; then
     echo "  ✓ vox ready"
 else
-    echo "  ⚠️  vox still not found - try: source ~/.bashrc"
+    echo "  ⚠️  vox still not found - try: export PATH=\"\$HOME/.local/bin:\$PATH\""
 fi
 
 if command -v ocx &> /dev/null; then
@@ -221,3 +221,5 @@ echo ""
 echo "🔧 Everything is in: $VOX_HOME"
 echo ""
 echo "Run 'vox help' for all commands."
+
+bash -c "notify-send 'VOX-BRAIN: $(date)' 'vox cli reinstalled' -u normal -a OPENCODE"

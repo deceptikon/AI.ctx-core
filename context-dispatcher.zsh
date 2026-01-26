@@ -146,6 +146,10 @@ get_project_embeddings() {
     echo "$PROJECTS_DIR/$project_id/embeddings"
 }
 
+# Optional override for AI workspace and VOX Brain v2 location
+AI_WORKDIR="${AI_WORKDIR:-$HOME/MyWork/AI}"
+VOX_BRAIN_V2_DIR="${VOX_BRAIN_V2_DIR:-$AI_WORKDIR/vox-brain-v2}"
+
 # Helper: Sanitize string for JSON (remove control characters, escape quotes)
 sanitize_for_json() {
     local input="$1"
@@ -747,26 +751,34 @@ echo "$PROJECTS_DIR ----- $BASENAME_CMD =========== $project_dir"
 # Resolve ID from shortcut if needed
 resolve_id() {
     local input="$1"
-    if [[ "$input" == *VX* ]]; then
-        # Check if it's an environment variable
-        if [[ "$input" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
-            # It's a valid variable name, so we can safely try to expand it
-            local val="${!input}"
-            if [[ -n "$val" ]]; then
-                echo "$val"
-                return
-            fi
-        fi
 
-        # Fallback to map file
-        local map_file="/project_shortcuts.map"
-        if [[ -f "$map_file" ]]; then
-            grep "^$input=" "$map_file" | head -n 1 | cut -d'=' -f2
+    # Try to resolve from ~/.voxenv environment variables
+    if [[ "$input" =~ ^VX[0-9]+$ ]]; then
+        # Load .voxenv if not already loaded
+        [[ -f "$HOME/.voxenv" ]] && source "$HOME/.voxenv"
+
+        # Use variable indirection safely
+        eval "local resolved=\${$input}"
+        if [[ -n "$resolved" ]]; then
+            echo "$resolved"
             return
         fi
     fi
+
+    # Fall back to directory lookup if needed
+    local project_id="$input"
+    local project_dir="${VOX_HOME}/context/projects/$project_id"
+
+    if [[ -d "$project_dir" ]]; then
+        echo "$project_id"
+        return
+    fi
+
+    # Return input as-is if not found
     echo "$input"
 }
+
+
 
 project_stats() {
     local project_id="$1"
@@ -1305,6 +1317,19 @@ context() {
             MCP_TIMEOUT=120 mcp-cli default-server/index_project "{\"project_path\": \"$project_path\"}" | cat
             echo "✅ Sync command finished."
             ;;
+        sync-v2)
+            if ! check_brain_status; then return 1; fi
+            local id=$(resolve_id "$2")
+            if [[ -z "$id" ]]; then
+                echo "Usage: vox sync-v2 <project_id>"
+                return 1
+            fi
+            local project_path=$($JQ_CMD -r ".path" "$(get_project_config "$id")")
+            echo "🧠 VOX Brain v2: Requesting V2 indexing for '$project_path'..."
+            # Use MCP CLI with a longer timeout for the v2 index call and show output immediately
+            MCP_TIMEOUT=900 mcp-cli default-server/index_project_v2 "{\"project_id\": \"$id\", \"project_path\": \"$project_path\"}" | cat
+            echo "✅ Sync-v2 command finished."
+            ;;
         search-v|semantic-search)
             if ! check_brain_status; then return 1; fi
             local id=$(resolve_id "$2")
@@ -1317,6 +1342,24 @@ context() {
             echo "🧠 VOX Brain: Searching in '$project_path' for: '$query'"
             # Use MCP CLI
             MCP_TIMEOUT=300 mcp-cli default-server/search_project "{\"project_path\": \"$project_path\", \"query\": \"$query\"}"
+            ;;
+        search-v2|semantic-search-v2)
+            # Use MCP tool implemented in rag-brain: search_project_v2
+            # This requires the MCP brain to be running
+            if ! check_brain_status; then return 1; fi
+            local id=$(resolve_id "$2")
+            local query="${@:3}"
+            if [[ -z "$id" || -z "$query" ]]; then
+                echo "Usage: vox search-v2 <project_id> <query>"
+                return 1
+            fi
+
+            local project_path=$($JQ_CMD -r ".path" "$(get_project_config "$id")")
+            echo "🧠 VOX Brain v2 (MCP): Searching in '$project_path' for: '$query'"
+
+            # Delegate to MCP server's v2 search tool (search_project_v2)
+            # Use jq to safely construct JSON (avoids shell quoting / positional param shifting)
+            MCP_TIMEOUT=300 mcp-cli default-server/search_project_v2 "$($JQ_CMD -n --arg project_id "$id" --arg project_path "$project_path" --arg query "$query" '{project_id: $project_id, project_path: $project_path, query: $query}')"
             ;;
         ask-v|ask)
             if ! check_brain_status; then return 1; fi
@@ -1342,7 +1385,9 @@ context() {
             echo ""
             echo "2. AI Memory (RAG):"
             echo "   sync-v <id>              Index codebase for AI"
-            echo "   search-v <id> <q>        Find relevant code"
+            echo "   sync-v2 <id>             Index project using vox-brain-v2 (symbolic)"
+            echo "   search-v <id> <q>        Find relevant code (MCP)"
+            echo "   search-v2 <id> <q>       Find code using vox-brain-v2 (symbolic)"
             echo "   ask-v <id> <q>           Ask AI about the code"
             echo ""
             echo "3. Rules & Docs:"

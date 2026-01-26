@@ -69,11 +69,6 @@ else
     echo "  zsh: OK"
 fi
 
-cd $VOX_HOME/rag-mcp && uv sync
-
-# Install the MCP CLI tool locally to avoid permissions issues
-yarn --silent add @modelcontextprotocol/inspector@latest
-
 # echo ""
 # echo "=========================================="
 # echo "  Installation Complete!"
